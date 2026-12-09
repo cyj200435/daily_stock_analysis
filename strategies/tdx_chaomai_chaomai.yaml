@@ -1,0 +1,39 @@
+name: tdx_chaomai_chaomai
+display_name: TDX 超买超卖（波动线）
+description: 通达信经典超买超卖指标（KDJ-J 平滑波动线）：超卖 15 / 中轴 50 / 超买 85，J 上穿 5 为买入信号、95 回落为卖出信号，用于反转择时与追高风险提示。
+category: reversal
+core_rules: [4, 5]
+required_tools:
+  - get_daily_history
+  - analyze_trend
+  - calculate_quant_factors
+  - get_realtime_quote
+aliases: [超买超卖, 波动线, TDX超买超卖, tdx_chaomai]
+default_active: true
+default_router: false
+default_priority: 110
+market_regimes: [oversold_rebound, high_volatility]
+instructions: |
+  **TDX 超买超卖（波动线）**
+
+  指标计算（基于日线 OHLC，取最近至少 60 个交易日）：
+  1. RSV = (CLOSE - LLV(LOW, 9)) / (HHV(HIGH, 9) - LLV(LOW, 9)) * 100
+  2. K = SMA(RSV, 3, 1)，通达信 SMA 递归：Y = (X*1 + Y_prev*(3-1)) / 3
+  3. D = SMA(K, 3, 1)
+  4. 波动线 J = 3*K - 2*D（等价于 KDJ 的 J 值）
+
+  参考线：超卖线 15、强弱分界线 50、超买线 85。
+
+  判读规则：
+  - **买入信号（多）**：J 从 5 以下上穿 5（CROSS(J, 5)），即深度超卖后回升，属于反转买点；
+  - **卖出信号（空）**：J 从 95 以上回落（CROSS(95, J)），即超买见顶回落，属于减仓信号；
+  - **超买区**：J > 85，注意追高风险，不宜新开仓；
+  - **超卖区**：J < 15，注意反弹机会但需等确认（最好配合放量或均线企稳）；
+  - **中轴 50**：J 站上 50 偏强，跌破 50 偏弱。
+
+  在分析中的用法：
+  - 先取日线数据计算最新 J 值与近 5 日变化，并判断是否出现上述买/卖信号；
+  - 若当前 J 处于超卖区且出现买入信号，可适度上调 sentiment_score（+5~10），并在 buy_reason 中注明「TDX超买超卖买点」；
+  - 若 J 处于超买区且出现卖出信号，下调评分（-5~15），在 risk_alerts 中提示「TDX超买回落风险」；
+  - 若 J 与均线/趋势方向冲突（例如趋势多头但 J 超买回落），以风险提示为主，不追高；
+  - 报告输出：单独列出「TDX 波动线：J=xx（超买/超卖/中性），信号：买/卖/无」。
